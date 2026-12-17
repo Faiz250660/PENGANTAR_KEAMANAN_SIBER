@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Watermarking Citra: Alat Praktik</title>
+<meta name="claude:search" content="Kumpulan dua alat watermarking citra yang berjalan di browser dalam satu halaman: Lab Watermarking (visible, fragile LSB, robust DCT, uji serangan) dan Pembanding Keaslian Foto (deteksi area diedit). Proses hanya jalan saat tombol ditekan.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Source+Serif+4:wght@600&display=swap">
+<link rel="stylesheet" href="css/style.css"></head><body>
+<div class="wrap">
+<header><h1>Watermarking Citra</h1>
+<p class="sub">Dua alat praktik dalam satu halaman. Pilih salah satu; alat baru dimuat saat dipilih dan semua proses hanya berjalan saat tombolnya ditekan.</p></header>
+<div class="tabs" role="tablist" aria-label="Alat">
+<button class="tab" role="tab" data-tab="lab" aria-selected="false"><b>Lab Watermarking</b><span>Sisipkan visible, fragile, dan robust, lalu serang dan ukur hasilnya.</span></button>
+<button class="tab" role="tab" data-tab="bandingkan" aria-selected="false"><b>Pembanding Keaslian</b><span>Bandingkan foto asli dan foto yang diduga diedit, tandai area yang berubah.</span></button>
+</div>
+<div class="empty" id="empty">Pilih salah satu alat di atas untuk memulai.</div>
+<div class="host" id="p-lab" hidden></div><div class="host" id="p-bandingkan" hidden></div>
+</div>
+<section class="riwayat"><h2>Riwayat Hasil</h2><button id="hapus">Hapus semua</button><p id="rwStatus"></p><div class="tabel"><table><thead><tr><th>Waktu</th><th>Alat</th><th>Hasil</th><th>Kesimpulan</th></tr></thead><tbody id="rwIsi"></tbody></table></div></section>
+<template id="tpl-lab"><link rel="stylesheet" href="css/lab.css"><div class="tool"><main>
+  <header>
+    <h1>Lab Watermarking Citra</h1>
+    <p class="lead">Sisipkan watermark ke sebuah citra, serang, lalu ukur apa yang tersisa. Semua berjalan di browser dan baru diproses saat kamu menekan tombolnya.</p>
+  </header>
+
+  <section aria-labelledby="s1">
+    <h2 id="s1">1. Pilih citra dan sisipkan watermark</h2>
+    <div class="row">
+      <label class="filebtn">Pilih gambar<input id="file" type="file" accept="image/*"></label>
+      <button id="sample" class="ghost" type="button">Gunakan gambar sampel</button>
+      <input id="txt" type="text" maxlength="6" value="UPGRIS" aria-label="Teks watermark (maks. 6 huruf)">
+      <input id="yr" type="number" min="0" max="65535" value="2026" aria-label="Tahun">
+      <label class="rng">Kekuatan <input id="str" type="range" min="10" max="60" value="30"><b id="strv">30</b></label>
+    </div>
+    <div class="row">
+      <button id="tVis" class="tg" type="button" aria-pressed="false">Visible</button>
+      <button id="tFra" class="tg" type="button" aria-pressed="false">Fragile (LSB)</button>
+      <button id="tRob" class="tg" type="button" aria-pressed="false">Robust (DCT)</button>
+      <button id="apply" class="primary" type="button" disabled>Terapkan watermark</button>
+      <button id="reset" class="ghost" type="button">Reset</button>
+    </div>
+    <p class="hint">Fragile cocok untuk membuktikan keaslian. Robust cocok untuk membuktikan kepemilikan. Teks maksimal 6 huruf. Pilih jenis watermark, lalu tekan Terapkan.</p>
+    <p class="status" id="status" role="status">Belum ada gambar. Pilih gambar atau gunakan gambar sampel.</p>
+  </section>
+
+  <section aria-labelledby="s2">
+    <h2 id="s2">2. Serang citra ber-watermark</h2>
+    <div class="row" id="attacks"></div>
+    <p class="hint" id="atkhint">Tombol serangan aktif setelah watermark diterapkan.</p>
+  </section>
+
+  <section aria-label="Perbandingan citra">
+    <div class="figs">
+      <figure><div class="frame empty" id="f1"><span class="ph">Belum ada gambar</span></div><figcaption><span id="cap1">Citra asli</span></figcaption></figure>
+      <figure><div class="frame empty" id="f2"><span class="ph">Muncul setelah kamu memilih serangan</span></div><figcaption><span>Citra setelah serangan</span></figcaption></figure>
+      <figure><div class="frame empty" id="f3"><span class="ph">Muncul setelah kamu memilih serangan</span></div>
+        <figcaption><span>Peta ketidakcocokan (hitam = berubah)</span>
+          <span class="seg" role="group" aria-label="Jenis peta"><button id="mPix" class="on" type="button">Piksel</button><button id="mBlk" type="button">Blok LSB</button></span></figcaption></figure>
+    </div>
+  </section>
+
+  <section aria-labelledby="s3">
+    <h2 id="s3">3. Hasil pengukuran</h2>
+    <div id="res"><div class="empty-res">Belum ada hasil. Terapkan watermark, lalu pilih satu serangan.</div></div>
+    <p class="foot">PSNR di atas 35 dB berarti perubahan sulit dilihat. BER 0 berarti watermark terbaca sempurna, sekitar 0,5 berarti acak. NCC di atas 0,6 dianggap watermark terdeteksi. Klik kanan atau tekan lama pada gambar untuk menyimpannya.</p>
+  </section>
+</main></div></template>
+<template id="tpl-bandingkan"><link rel="stylesheet" href="css/bandingkan.css"><div class="tool"><main>
+  <header>
+    <h1>Pembanding Keaslian Foto</h1>
+    <p class="lead">Bandingkan foto asli dengan foto yang dicurigai diedit, lalu lihat bagian mana yang palsu. Proses berjalan di browser dan baru dimulai saat kamu menekan tombolnya.</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Mode">
+    <button id="tab1" role="tab" aria-selected="true" class="on" type="button">Bandingkan dua foto</button>
+    <button id="tab2" role="tab" aria-selected="false" type="button">Watermark fragile</button>
+  </div>
+
+  <!-- ===================== MODE 1 ===================== -->
+  <div id="p1" role="tabpanel" aria-labelledby="tab1" style="display:flex;flex-direction:column;gap:16px">
+    <section class="card" aria-labelledby="a1">
+      <h2 id="a1">1. Unggah dua foto</h2>
+      <div class="row">
+        <label class="filebtn" id="lbA">Foto asli<small id="nmA">Belum dipilih</small><input id="fA" type="file" accept="image/*"></label>
+        <label class="filebtn" id="lbB">Foto yang dicurigai<small id="nmB">Belum dipilih</small><input id="fB" type="file" accept="image/*"></label>
+        <button id="sample1" class="ghost" type="button">Pakai contoh</button>
+      </div>
+      <div class="row">
+        <label class="rng">Kepekaan deteksi (ambang selisih)<span><input id="thr" type="range" min="8" max="70" value="22"><b id="thrv">22</b></span></label>
+        <label class="chk"><input id="norm" type="checkbox" checked>Abaikan perbedaan kecerahan merata</label>
+        <button id="cmp" class="primary" type="button" disabled>Bandingkan</button>
+        <button id="rst1" class="ghost" type="button">Reset</button>
+      </div>
+      <p class="hint">Foto yang dicurigai otomatis disesuaikan ke ukuran foto asli. Makin kecil ambang, makin peka (dan makin mudah salah tandai akibat kompresi). Hasil paling baik bila kedua foto berasal dari bidikan yang sama dan tidak digeser atau dipotong.</p>
+      <p class="status" id="st1" role="status">Pilih dua foto, lalu tekan Bandingkan.</p>
+    </section>
+
+    <section class="card" aria-label="Hasil perbandingan">
+      <div class="figs">
+        <figure><div class="frame empty" id="r1"><span class="ph">Foto asli akan tampil di sini</span></div><figcaption><b>Asli</b></figcaption></figure>
+        <figure><div class="frame empty" id="r2"><span class="ph">Muncul setelah kamu menekan Bandingkan</span></div><figcaption><b>Dicurigai</b>, area yang berubah ditandai merah</figcaption></figure>
+        <figure><div class="frame empty" id="r3"><span class="ph">Muncul setelah kamu menekan Bandingkan</span></div><figcaption><b>Peta selisih</b> (hitam = berubah)</figcaption></figure>
+      </div>
+      <div id="res1" style="margin-top:16px"><div class="empty-res">Belum ada hasil.</div></div>
+    </section>
+
+    <section class="card" aria-labelledby="a3" id="swipeCard" hidden>
+      <h2 id="a3">Geser untuk membandingkan</h2>
+      <div class="swipe" id="swipe"><div class="top" id="swTop"></div><div class="bar" id="swBar"></div><span class="tag l">ASLI</span><span class="tag r">DICURIGAI</span></div>
+      <input class="swiperange" id="swr" type="range" min="0" max="100" value="50" aria-label="Posisi penggeser sebelum dan sesudah">
+    </section>
+  </div>
+
+  <!-- ===================== MODE 2 ===================== -->
+  <div id="p2" role="tabpanel" aria-labelledby="tab2" style="display:none;flex-direction:column;gap:16px">
+    <section class="card" aria-labelledby="b1">
+      <h2 id="b1">1. Sisipkan watermark fragile</h2>
+      <div class="row">
+        <label class="filebtn" id="lbC">Foto<small id="nmC">Belum dipilih</small><input id="fC" type="file" accept="image/*"></label>
+        <button id="sample2" class="ghost" type="button">Pakai contoh</button>
+        <label class="rng">Teks pola tersembunyi<input id="ptxt" type="text" maxlength="16" value="ASLI 2026"></label>
+        <button id="emb" class="primary" type="button" disabled>Sisipkan watermark</button>
+      </div>
+      <p class="hint">Pola teks disembunyikan di bit paling rendah tiap piksel, jadi foto tampak sama. Bagian foto yang diedit akan merusak pola di tempat itu.</p>
+      <p class="status" id="st2" role="status">Pilih foto atau pakai contoh, lalu tekan Sisipkan watermark.</p>
+      <div class="figs" style="margin-top:12px">
+        <figure><div class="frame empty" id="w1"><span class="ph">Foto asli</span></div><figcaption><b>Foto asli</b></figcaption></figure>
+        <figure><div class="frame empty" id="w2"><span class="ph">Foto ber-watermark</span></div><figcaption><b>Ber-watermark</b> (tampak sama)</figcaption></figure>
+        <figure><div class="frame empty" id="w3"><span class="ph">Pola tersembunyi</span></div><figcaption><b>Pola tersembunyi</b> yang tersimpan</figcaption></figure>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="b2">
+      <h2 id="b2">2. Edit foto ber-watermark</h2>
+      <p class="hint" style="margin-top:0">Gambar langsung pada foto ber-watermark di bawah, tempel contoh edit, atau unggah versi yang sudah kamu edit (harus PNG ukuran sama, karena JPEG merusak seluruh pola).</p>
+      <div class="row">
+        <label class="rng">Warna kuas<input id="bcol" type="color" value="#e0312d"></label>
+        <label class="rng">Ukuran kuas<span><input id="bsz" type="range" min="4" max="60" value="22"><b id="bszv">22</b></span></label>
+        <button id="stamp" type="button" disabled>Tempel contoh edit</button>
+        <label class="filebtn" id="lbD" style="min-width:170px">Unggah versi edit (PNG)<small id="nmD">Belum dipilih</small><input id="fD" type="file" accept="image/png" disabled></label>
+        <button id="undo" class="ghost" type="button" disabled>Kembalikan</button>
+      </div>
+      <div class="frame empty" id="edFrame" style="margin-top:12px;max-width:640px"><span class="ph">Foto ber-watermark yang bisa diedit muncul setelah langkah 1</span></div>
+      <div class="row"><button id="chk" class="primary" type="button" disabled>Periksa keaslian</button></div>
+    </section>
+
+    <section class="card" aria-labelledby="b3">
+      <h2 id="b3">3. Hasil pemeriksaan</h2>
+      <div class="figs">
+        <figure><div class="frame empty" id="x1"><span class="ph">Muncul setelah Periksa keaslian</span></div><figcaption><b>Foto diperiksa</b>, kotak merah = area rusak</figcaption></figure>
+        <figure><div class="frame empty" id="x2"><span class="ph">Muncul setelah Periksa keaslian</span></div><figcaption><b>Pola terbaca</b> dari foto ini</figcaption></figure>
+        <figure><div class="frame empty" id="x3"><span class="ph">Muncul setelah Periksa keaslian</span></div><figcaption><b>Peta kerusakan</b> (hitam = pola rusak)</figcaption></figure>
+      </div>
+      <div id="res2" style="margin-top:16px"><div class="empty-res">Belum ada hasil.</div></div>
+      <p class="hint">Demo ini memakai pola yang diketahui, jadi lebih sederhana daripada lapis fragile ber-HMAC di Registri Hak Cipta Citra. Klik kanan atau tekan lama pada gambar untuk menyimpannya.</p>
+    </section>
+  </div>
+</main></div></template>
+<script src="js/lab.js"></script>
+<script src="js/bandingkan.js"></script>
+<script src="js/app.js"></script>
+<script src="js/riwayat.js"></script>
+</body></html>
